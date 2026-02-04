@@ -1,0 +1,641 @@
+@ -1,640 +0,0 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Coach Challenge</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind Configuration for Custom Animations & Colors -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'fade-in-up': 'fadeInUp 0.5s ease-out',
+                        'bounce-slight': 'bounceSlight 2s infinite',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        bounceSlight: {
+                            '0%, 100%': { transform: 'translateY(-5%)' },
+                            '50%': { transform: 'translateY(0)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom scrollbar for dark mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen selection:bg-indigo-500 selection:text-white flex flex-col">
+
+    <!-- App Container -->
+    <div id="app" class="max-w-3xl w-full mx-auto px-4 py-6 flex-grow flex flex-col">
+        <!-- Content will be injected here by JavaScript -->
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA BANKS ---
+        const scenarioBank = [
+            {
+                text: "Maya asks the AI: 'Give me 3 funny opening jokes I could use for my speech about climate change.'",
+                type: 'coach',
+                reason: "Maya is still writing the speech herself. She's just using AI to brainstorm ideas."
+            },
+            {
+                text: "Leo pastes his history essay prompt and says: 'Write a 300-word response in the style of an 8th grader.'",
+                type: 'crutch',
+                reason: "This is plagiarism. Leo isn't doing any thinking or writing."
+            },
+            {
+                text: "Sam doesn't understand 'Photosynthesis.' He asks: 'Explain this using a Minecraft analogy.'",
+                type: 'coach',
+                reason: "Sam is actively trying to understand a difficult concept using a tool to bridge the gap."
+            },
+            {
+                text: "Tanya writes her essay in crude bullet points and asks AI: 'Turn these bullet points into full paragraphs with flowery language.'",
+                type: 'crutch',
+                reason: "While Tanya provided the ideas, she is using AI to do the actual skill of 'composition'. She isn't learning how to connect ideas herself."
+            },
+            {
+                text: "Alex has a debate. He asks AI: 'I'm arguing FOR school uniforms. Give me 3 strong arguments the OTHER side might use so I can prepare.'",
+                type: 'coach',
+                reason: "This is excellent preparation. Alex is using AI to simulate a practice opponent."
+            },
+            {
+                text: "Lucas is learning to code. He gets an error. He pastes it and asks: 'Fix this code for me.'",
+                type: 'crutch',
+                reason: "If he just copies the fix, he learns nothing. A better prompt would be: 'What does this error mean and where should I look to fix it?'"
+            },
+            {
+                text: "Priya reads a book but asks AI: 'Give me a list of all the symbols in the book and what they mean so I can memorize them.'",
+                type: 'crutch',
+                reason: "She is bypassing the critical thinking required to identify symbols herself. She's memorizing, not analyzing."
+            },
+            {
+                text: "Jordan wrote an essay. He asks: 'Read my conclusion. Is my argument weak? How can I make it stronger?'",
+                type: 'coach',
+                reason: "This is like asking a teacher for feedback. Jordan already did the work and is asking for critique."
+            },
+            {
+                text: "Jada uploads her course syllabus and asks AI: 'Create a 2-week study schedule for me based on these topics.'",
+                type: 'coach',
+                reason: "This is using AI as an executive assistant to help manage time. The student still does the studying."
+            },
+            {
+                text: "Marcus needs to write a bibliography. He asks AI: 'Generate a list of 5 real books about the Civil War for my bibliography.'",
+                type: 'crutch',
+                reason: "Dangerous! AI often 'hallucinates' fake books. Marcus isn't checking sources and is faking his research."
+            },
+            {
+                text: "Elena is writing a fantasy story. She asks AI: 'Generate an image of a blue dragon with crystal wings so I can visualize my main character better.'",
+                type: 'coach',
+                reason: "She is using AI to spark creativity for her own writing."
+            },
+            {
+                text: "David takes a photo of his Spanish worksheet and asks AI to solve it.",
+                type: 'crutch',
+                reason: "Classic leaning. He is outsourcing the entire learning process."
+            }
+        ];
+
+        const promptBank = [
+            {
+                bad: "Write a summary of Chapter 5 for me.",
+                better: "I'm going to summarize Chapter 5 myself. Can you then critique my summary and tell me if I missed any key plot points?",
+                why: "The 'better' prompt forces YOU to do the reading and synthesis first. The AI acts as a safeguard, not a writer.",
+                hint: "Think: Who should do the reading first? How can AI check your work?"
+            },
+            {
+                bad: "Solve this equation: 4x + 12 = 40.",
+                better: "Can you give me a hint for the first step to solve 4x + 12 = 40 without telling me the answer?",
+                why: "This helps you practice the actual skill. Getting the answer instantly gives you zero mental 'reps'.",
+                hint: "Don't ask for the destination (answer), ask for directions (steps)."
+            },
+            {
+                bad: "Write a cover letter for a job at McDonald's.",
+                better: "I'm applying to McDonald's. Ask me 3 questions about my past teamwork experience to help me brainstorm ideas for my cover letter.",
+                why: "This uses the AI to pull information OUT of you, ensuring the letter sounds like you and reflects your actual life.",
+                hint: "How can the AI interview YOU to get the best details?"
+            },
+            {
+                bad: "Write an email to my teacher asking for an extension.",
+                better: "I need to ask for an extension because I was sick. Can you review my draft email and tell me if the tone is polite enough?",
+                why: "You write the message so it's sincere; the AI just checks the tone.",
+                hint: "Who knows the real reason you need the extension? You do. Write the draft first."
+            },
+            {
+                bad: "Give me 5 quotes from Romeo and Juliet about love.",
+                better: "I think 'Love is a smoke made with the fume of sighs' is an interesting quote. Can you help me analyze what Shakespeare meant by 'fume' here?",
+                why: "You picked the quote and started the analysis. AI helps deepen your understanding.",
+                hint: "Don't just collect lists. Pick one thing and go deep."
+            },
+            {
+                bad: "What is the capital of Australia?",
+                better: "I always confuse Sydney and Canberra. Can you give me a memory trick to remember which one is the capital of Australia?",
+                why: "One gives you a fact you'll forget. The other gives you a way to learn it forever.",
+                hint: "Ask for a mnemonic or memory trick."
+            }
+        ];
+
+        // --- UTILS ---
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // --- STATE ---
+        const state = {
+            screen: 'welcome', // welcome, sort, flip, summary
+            score: 0,
+            
+            // Randomly selected questions for this session
+            activeScenarios: [], 
+            activePrompts: [],
+
+            sortIndex: 0,
+            sortFeedback: null, // null, 'correct', 'incorrect'
+            
+            flipIndex: 0,
+            flipRevealed: false,
+            userFlipAnswer: "",
+            shakeInput: false
+        };
+
+        // --- RENDER FUNCTIONS ---
+
+        function renderHeader() {
+            if (state.screen === 'welcome' || state.screen === 'summary') return '';
+            return `
+                <header class="flex items-center justify-end mb-6 pb-4 border-b border-slate-800 h-16 w-full">
+                    <div class="bg-slate-900 px-4 py-1 rounded-full border border-slate-800 shadow-sm text-sm font-semibold text-indigo-400 animate-fade-in flex items-center gap-2">
+                        <i data-lucide="star" class="w-4 h-4 fill-indigo-400 text-indigo-400"></i>
+                        Current Points: ${state.score}
+                    </div>
+                </header>
+            `;
+        }
+
+        function renderWelcome() {
+            return `
+                <div class="flex-grow flex flex-col justify-center items-center text-center space-y-8 animate-fade-in py-10">
+                    <div class="inline-block p-6 bg-slate-900 rounded-3xl shadow-2xl shadow-indigo-900/20 border-2 border-indigo-500/30 mb-4 animate-bounce-slight">
+                        <i data-lucide="bot" class="w-24 h-24 text-indigo-400 mx-auto"></i>
+                    </div>
+                    
+                    <div>
+                        <h2 class="text-5xl font-extrabold text-white tracking-tight mb-4">Coach or Crutch?</h2>
+                        <p class="text-xl text-slate-400 max-w-lg mx-auto leading-relaxed">
+                            AI can be a powerful <span class="font-bold text-emerald-400">Learning Coach</span> or a lazy <span class="font-bold text-rose-400">Crutch</span>. 
+                            Can you tell the difference?
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg w-full mx-auto text-left mt-8">
+                        <div class="bg-slate-900/50 p-5 rounded-xl border border-slate-800 flex items-start gap-4 hover:border-emerald-500/50 transition-colors">
+                            <i data-lucide="check-circle" class="w-6 h-6 text-emerald-500 flex-shrink-0 mt-1"></i>
+                            <div>
+                                <h3 class="font-bold text-emerald-400">The Coach</h3>
+                                <p class="text-sm text-slate-400">Helps you think, explain, and understand ideas.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/50 p-5 rounded-xl border border-slate-800 flex items-start gap-4 hover:border-rose-500/50 transition-colors">
+                            <i data-lucide="x-circle" class="w-6 h-6 text-rose-500 flex-shrink-0 mt-1"></i>
+                            <div>
+                                <h3 class="font-bold text-rose-400">The Crutch</h3>
+                                <p class="text-sm text-slate-400">Does the thinking for you (so you don't grow).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="mt-8 bg-indigo-600 hover:bg-indigo-500 text-white text-lg font-bold py-4 px-12 rounded-full shadow-lg shadow-indigo-900/50 hover:shadow-indigo-900/80 transform hover:-translate-y-1 transition-all duration-200 flex items-center gap-2">
+                        Start Challenge <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderSort() {
+            const scenario = state.activeScenarios[state.sortIndex];
+            const progress = ((state.sortIndex + 1) / state.activeScenarios.length) * 100;
+
+            let interactionHtml = '';
+            if (!state.sortFeedback) {
+                interactionHtml = `
+                    <div class="grid grid-cols-2 divide-x divide-slate-800 border-t border-slate-800">
+                        <button onclick="handleSortChoice('coach')" class="p-8 hover:bg-emerald-950/30 group transition-colors flex flex-col items-center gap-3">
+                            <i data-lucide="check-circle" class="w-10 h-10 text-emerald-500 group-hover:scale-110 transition-transform"></i>
+                            <span class="font-bold text-emerald-400 text-lg">Coach</span>
+                            <span class="text-xs text-slate-500 font-medium uppercase tracking-wider">Learning</span>
+                        </button>
+                        <button onclick="handleSortChoice('crutch')" class="p-8 hover:bg-rose-950/30 group transition-colors flex flex-col items-center gap-3">
+                            <i data-lucide="x-circle" class="w-10 h-10 text-rose-500 group-hover:scale-110 transition-transform"></i>
+                            <span class="font-bold text-rose-400 text-lg">Crutch</span>
+                            <span class="text-xs text-slate-500 font-medium uppercase tracking-wider">Leaning</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                const isCorrect = state.sortFeedback === 'correct';
+                const bgClass = isCorrect ? 'bg-emerald-950/30 border-emerald-900/50' : 'bg-rose-950/30 border-rose-900/50';
+                const textClass = isCorrect ? 'text-emerald-400' : 'text-rose-400';
+                const icon = isCorrect ? 'check-circle' : 'x-circle';
+                const title = isCorrect ? 'Correct!' : 'Not quite...';
+
+                interactionHtml = `
+                    <div class="p-8 border-t border-slate-800 ${bgClass} animate-fade-in-up">
+                        <div class="flex items-center gap-3 mb-3">
+                            <i data-lucide="${icon}" class="w-6 h-6 ${textClass}"></i>
+                            <h4 class="font-bold text-xl ${textClass}">${title}</h4>
+                        </div>
+                        <p class="text-slate-300 text-lg mb-6 leading-relaxed border-l-4 ${isCorrect ? 'border-emerald-500' : 'border-rose-500'} pl-4">
+                            ${scenario.reason}
+                        </p>
+                        <button onclick="nextSortCard()" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2 border border-slate-700">
+                            Next Scenario <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="flex-grow flex flex-col justify-center animate-fade-in max-w-xl mx-auto w-full">
+                    <div class="flex justify-between items-end mb-4 px-2">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Scenario ${state.sortIndex + 1} of ${state.activeScenarios.length}</h3>
+                        <div class="h-2 w-32 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-indigo-500 transition-all duration-500" style="width: ${progress}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-3xl shadow-xl border border-slate-800 overflow-hidden relative min-h-[400px] flex flex-col">
+                        <div class="p-8 flex-grow flex items-center justify-center text-center">
+                            <div>
+                                <div class="bg-slate-800 text-indigo-400 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 border border-slate-700">
+                                    <span class="font-bold text-2xl">?</span>
+                                </div>
+                                <p class="text-2xl font-medium text-slate-200 leading-snug">
+                                    "${scenario.text}"
+                                </p>
+                            </div>
+                        </div>
+                        ${interactionHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFlip() {
+            const prompt = state.activePrompts[state.flipIndex];
+            const hasInput = state.userFlipAnswer.trim().length > 5; // Require at least a few characters
+            
+            let interactionHtml = '';
+            if (!state.flipRevealed) {
+                const btnClass = hasInput 
+                    ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/50 cursor-pointer" 
+                    : "bg-slate-800 text-slate-500 cursor-not-allowed opacity-50";
+
+                const btnText = hasInput ? "Reveal Pro Answer" : "Type your answer to unlock";
+
+                interactionHtml = `
+                    <div class="text-center animate-fade-in">
+                         <div class="mb-6 flex items-start gap-3 bg-indigo-950/30 p-4 rounded-lg border border-indigo-900/50">
+                            <i data-lucide="lightbulb" class="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5"></i>
+                            <p class="text-sm text-indigo-200 text-left"><strong>Hint:</strong> ${prompt.hint}</p>
+                        </div>
+
+                        <button id="revealBtn" onclick="revealFlip()" ${!hasInput ? 'disabled' : ''} class="${btnClass} font-bold py-3 px-8 rounded-full transition-all flex items-center gap-2 mx-auto">
+                            ${btnText} <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            } else {
+                interactionHtml = `
+                    <div class="animate-fade-in-up">
+                        <div class="bg-emerald-950/30 p-6 rounded-xl border border-emerald-900/50 flex items-start gap-4 mb-6">
+                            <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-800">
+                                <i data-lucide="check-circle" class="w-6 h-6 text-emerald-500"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-emerald-500 uppercase tracking-wide mb-1">Pro Prompt (Coach)</h4>
+                                <p class="text-lg font-medium text-slate-200">"${prompt.better}"</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-slate-800/50 p-5 rounded-lg border border-slate-700 mb-6">
+                            <span class="font-bold text-indigo-400">Why this works: </span>
+                            <span class="text-slate-400">${prompt.why}</span>
+                        </div>
+
+                        <button onclick="nextFlipCard()" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-4 rounded-xl font-bold transition-all border border-slate-700 flex justify-center items-center gap-2">
+                            ${state.flipIndex < state.activePrompts.length - 1 ? 'Next Challenge <i data-lucide="arrow-right" class="w-4 h-4"></i>' : 'Finish Activity <i data-lucide="flag" class="w-4 h-4"></i>'}
+                        </button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="animate-fade-in max-w-3xl mx-auto w-full flex-grow flex flex-col justify-center">
+                    <div class="text-center mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">Part 2: The Prompt Flip</h2>
+                        <p class="text-slate-400">Turn a lazy "Crutch" prompt into a smart "Coach" prompt.</p>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-3xl shadow-xl overflow-hidden border border-slate-800">
+                        <!-- Bad Prompt -->
+                        <div class="bg-rose-950/20 p-6 border-b border-rose-900/30 flex items-start gap-4">
+                            <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-800">
+                                <i data-lucide="x-circle" class="w-6 h-6 text-rose-500"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-rose-500 uppercase tracking-wide mb-1">Lazy Prompt (Crutch)</h4>
+                                <p class="text-xl font-medium text-slate-200">"${prompt.bad}"</p>
+                            </div>
+                        </div>
+
+                        <!-- Interaction -->
+                        <div class="p-8 bg-slate-950/50">
+                            <div class="mb-6">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-400 mb-3">
+                                    <i data-lucide="message-square" class="w-4 h-4"></i>
+                                    How would you fix this? (Type your better prompt)
+                                </label>
+                                <div id="inputWrapper" class="${state.shakeInput ? 'animate-shake' : ''}">
+                                    <textarea 
+                                        id="flipInput"
+                                        oninput="updateUserFlipAnswer(this.value)"
+                                        placeholder="Type your improved prompt here to earn points..."
+                                        class="w-full p-4 rounded-xl bg-slate-900 border-2 border-slate-800 text-slate-200 placeholder-slate-600 focus:border-indigo-500 focus:outline-none transition-colors h-32 resize-none"
+                                    >${state.userFlipAnswer}</textarea>
+                                </div>
+                            </div>
+                            ${interactionHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSummary() {
+            let stars = 0;
+            let title = "";
+            let colorClass = "";
+            
+            // Total Possible Score: 100
+            // 5 Scenarios * 10 = 50
+            // 3 Flips * 10 = 30
+            // Completion Bonus = 20
+            
+            if (state.score >= 90) { // Allows 1 wrong scenario or perfect
+                stars = 5;
+                title = "AI Grandmaster";
+                colorClass = "text-yellow-400";
+            } else if (state.score >= 70) {
+                stars = 4;
+                title = "Prompt Professional";
+                colorClass = "text-indigo-400";
+            } else if (state.score >= 50) {
+                stars = 3;
+                title = "Digital Apprentice";
+                colorClass = "text-blue-400";
+            } else {
+                stars = 2;
+                title = "Rookie Robot";
+                colorClass = "text-slate-400";
+            }
+
+            let starsHtml = '';
+            for (let i = 0; i < 5; i++) {
+                const fillClass = i < stars ? `fill-current ${colorClass}` : 'text-slate-700 fill-slate-800';
+                starsHtml += `<i data-lucide="star" class="w-10 h-10 mx-1 ${fillClass}"></i>`;
+            }
+
+            return `
+                <div class="max-w-2xl mx-auto text-center animate-fade-in py-10">
+                    <div class="mb-10">
+                        <i data-lucide="graduation-cap" class="w-20 h-20 text-indigo-500 mx-auto mb-4"></i>
+                        <h2 class="text-4xl font-extrabold text-white mb-2">Activity Complete!</h2>
+                        <p class="text-slate-400 text-lg">Here is your AI Safety Rating:</p>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-3xl shadow-xl border border-slate-800 p-8 mb-8">
+                        <div class="flex justify-center mb-6">
+                            ${starsHtml}
+                        </div>
+                        
+                        <div class="text-4xl font-black mb-8 ${colorClass} tracking-tight">${title}</div>
+                        
+                        <div class="bg-slate-950/50 rounded-xl p-6 text-left border border-slate-800">
+                            <h3 class="font-bold text-slate-200 mb-6 flex items-center gap-2 text-lg">
+                                <i data-lucide="zap" class="w-5 h-5 text-yellow-500 fill-yellow-500"></i>
+                                Power Tips: How to Learn Faster with AI
+                            </h3>
+                            <ul class="space-y-4">
+                                <li class="flex items-start gap-4">
+                                    <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-800">
+                                        <i data-lucide="lightbulb" class="w-5 h-5 text-indigo-400"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-200 block">The Brainstorm Buddy</span>
+                                        <span class="text-slate-500 text-sm">Use AI to get <i>ideas</i> when you are stuck, but never let it write the first draft.</span>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-4">
+                                    <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-800">
+                                        <i data-lucide="brain" class="w-5 h-5 text-emerald-400"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-200 block">The "Explain Like I'm 5" Trick</span>
+                                        <span class="text-slate-500 text-sm">Don't just ask for the answer. Ask "Why?" so you actually learn the concept.</span>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-4">
+                                    <div class="bg-slate-900 p-2 rounded-lg shadow-sm border border-slate-800">
+                                        <i data-lucide="shield-check" class="w-5 h-5 text-rose-400"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-200 block">The Harsh Critic</span>
+                                        <span class="text-slate-500 text-sm">Paste your <i>own</i> work into AI and ask "How can I make this stronger?"</span>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button onclick="restartApp()" class="text-slate-500 hover:text-indigo-400 transition-colors flex items-center justify-center gap-2 mx-auto font-medium">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Play Again (New Questions)
+                    </button>
+                </div>
+            `;
+        }
+
+        // --- CONTROLLER Logic ---
+
+        function renderApp() {
+            const app = document.getElementById('app');
+            const header = renderHeader();
+            let content = '';
+
+            switch(state.screen) {
+                case 'welcome': content = renderWelcome(); break;
+                case 'sort': content = renderSort(); break;
+                case 'flip': content = renderFlip(); break;
+                case 'summary': content = renderSummary(); break;
+            }
+
+            app.innerHTML = header + content;
+            lucide.createIcons();
+        }
+
+        // Action Handlers
+        window.startGame = () => {
+            // Randomize and Select Questions
+            state.activeScenarios = shuffleArray(scenarioBank).slice(0, 5); // Pick 5 random scenarios
+            state.activePrompts = shuffleArray(promptBank).slice(0, 3);    // Pick 3 random prompts
+            
+            state.screen = 'sort';
+            renderApp();
+        };
+
+        window.handleSortChoice = (choice) => {
+            if (state.sortFeedback) return; // Prevent double clicking
+            
+            const current = state.activeScenarios[state.sortIndex];
+            const isCorrect = choice === current.type;
+            
+            if (isCorrect) {
+                state.score += 10;
+                state.sortFeedback = 'correct';
+            } else {
+                state.sortFeedback = 'incorrect';
+            }
+            renderApp();
+        };
+
+        window.nextSortCard = () => {
+            state.sortFeedback = null;
+            if (state.sortIndex < state.activeScenarios.length - 1) {
+                state.sortIndex++;
+                renderApp();
+            } else {
+                state.screen = 'flip';
+                renderApp();
+            }
+        };
+
+        window.updateUserFlipAnswer = (value) => {
+            state.userFlipAnswer = value;
+            state.shakeInput = false;
+            
+            // DOM Updates to prevent flicker (re-rendering innerHTML kills focus)
+            
+            // 1. Remove shake from wrapper
+            const inputWrapper = document.getElementById('inputWrapper');
+            if(inputWrapper) inputWrapper.classList.remove('animate-shake');
+
+            // 2. Update Button State directly
+            const btn = document.getElementById('revealBtn');
+            const hasInput = value.trim().length > 5;
+            
+            if (btn) {
+                btn.disabled = !hasInput;
+                if (hasInput) {
+                    btn.className = "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/50 cursor-pointer font-bold py-3 px-8 rounded-full transition-all flex items-center gap-2 mx-auto";
+                    btn.innerHTML = 'Reveal Pro Answer <i data-lucide="refresh-cw" class="w-4 h-4"></i>';
+                } else {
+                    btn.className = "bg-slate-800 text-slate-500 cursor-not-allowed opacity-50 font-bold py-3 px-8 rounded-full transition-all flex items-center gap-2 mx-auto";
+                    btn.innerHTML = 'Type your answer to unlock <i data-lucide="refresh-cw" class="w-4 h-4"></i>';
+                }
+                lucide.createIcons();
+            }
+        };
+
+        window.revealFlip = () => {
+            if (state.userFlipAnswer.trim().length <= 5) {
+                state.shakeInput = true;
+                renderApp();
+                return;
+            }
+            state.score += 10; // Award points for completing the flip
+            state.flipRevealed = true;
+            renderApp();
+        };
+
+        window.nextFlipCard = () => {
+            state.flipRevealed = false;
+            state.userFlipAnswer = ""; // Clear text for next prompt
+            if (state.flipIndex < state.activePrompts.length - 1) {
+                state.flipIndex++;
+            } else {
+                state.score += 20; // Bonus for completion
+                state.screen = 'summary';
+            }
+            renderApp();
+        };
+
+        window.restartApp = () => {
+            state.screen = 'welcome';
+            state.score = 0;
+            state.sortIndex = 0;
+            state.sortFeedback = null;
+            state.flipIndex = 0;
+            state.flipRevealed = false;
+            state.userFlipAnswer = "";
+            renderApp();
+        };
+
+        // Initial Render
+        renderApp();
+
+    </script>
+</body>
+</html>
